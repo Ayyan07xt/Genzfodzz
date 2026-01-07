@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>FoodDash Pro | 10+ Top Restaurants</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+    
+    <style>
+        :root { --primary: #fc8019; --secondary: #60b246; --dark: #282c3f; --light-gray: #f2f2f2; --text-gray: #686b78; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'ProximaNova', Arial, sans-serif; }
+        body { background: #fff; color: var(--dark); padding-bottom: 90px; }
+
+        /* Header */
+        header { position: sticky; top: 0; background: #fff; padding: 15px; z-index: 1000; box-shadow: 0 2px 8px rgba(0,0,0,0.1); display: flex; justify-content: space-between; align-items: center; }
+        .logo { color: var(--primary); font-weight: 900; font-size: 22px; letter-spacing: -1px; }
+        
+        /* Layouts */
+        .hidden { display: none !important; }
+        .container { padding: 15px; }
+        .section-title { font-size: 19px; font-weight: 800; margin: 20px 0 15px 15px; }
+
+        /* Restaurant Cards */
+        .hotel-list { display: flex; flex-direction: column; gap: 25px; padding: 0 15px; }
+        .hotel-card { display: flex; gap: 15px; text-decoration: none; color: inherit; align-items: center; border-bottom: 1px solid #eee; padding-bottom: 15px; }
+        .hotel-card img { width: 110px; height: 110px; border-radius: 12px; object-fit: cover; }
+        .h-meta h4 { font-size: 17px; margin-bottom: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; width: 200px; }
+        .h-meta p { font-size: 13px; color: var(--text-gray); margin-bottom: 4px; }
+        .h-rating { background: var(--secondary); color: white; padding: 2px 6px; border-radius: 4px; font-size: 12px; font-weight: bold; }
+
+        /* Menu UI */
+        .menu-head { padding: 20px; border-bottom: 1px dashed #ccc; }
+        .dish-card { display: flex; justify-content: space-between; padding: 20px; border-bottom: 1px solid #eee; }
+        .dish-info { width: 65%; }
+        .dish-info h4 { margin-bottom: 5px; color: #3e4152; }
+        .dish-img-box { position: relative; width: 100px; }
+        .dish-img-box img { width: 100px; height: 100px; border-radius: 10px; object-fit: cover; }
+        .add-btn { position: absolute; bottom: -10px; left: 50%; transform: translateX(-50%); background: #fff; color: var(--secondary); border: 1px solid #d4d5d9; padding: 5px 18px; border-radius: 6px; font-weight: bold; cursor: pointer; box-shadow: 0 3px 5px rgba(0,0,0,0.1); }
+
+        /* Floating Cart */
+        .cart-strip { position: fixed; bottom: 85px; left: 10px; right: 10px; background: var(--secondary); color: #fff; padding: 14px 20px; border-radius: 8px; display: flex; justify-content: space-between; font-weight: bold; z-index: 999; }
+
+        /* Forms & Buttons */
+        .input-group { background: #f9f9f9; padding: 20px; border-radius: 15px; margin-top: 10px; }
+        input, textarea { width: 100%; padding: 12px; margin-bottom: 12px; border: 1px solid #ddd; border-radius: 8px; }
+        .btn-order { background: var(--primary); color: #fff; border: none; width: 100%; padding: 16px; border-radius: 10px; font-weight: bold; font-size: 16px; margin-top: 10px; }
+        .btn-wa { background: #25D366; color: #fff; border: none; width: 100%; padding: 16px; border-radius: 10px; font-weight: bold; font-size: 16px; margin-top: 10px; }
+
+        /* Bottom Nav */
+        .bottom-nav { position: fixed; bottom: 0; width: 100%; background: #fff; display: flex; justify-content: space-around; padding: 12px 0; border-top: 1px solid #eee; z-index: 1000; }
+        .nav-item { color: var(--text-gray); font-size: 11px; text-align: center; cursor: pointer; border: none; background: none; }
+        .nav-item.active { color: var(--primary); }
+        .nav-item i { font-size: 20px; display: block; margin-bottom: 3px; }
+    </style>
+</head>
+<body>
+
+    <section id="login-sec" class="container">
+        <div style="text-align: center; margin-top: 60px;">
+            <h1 class="logo" style="font-size: 40px;">FoodDash</h1>
+            <p style="color: var(--text-gray);">Fresh food delivered at your doorstep</p>
+            <div style="margin-top: 40px;">
+                <input type="text" id="name" placeholder="Full Name">
+                <input type="tel" id="phone" placeholder="Phone Number">
+                <button class="btn-order" onclick="app.login()">Login</button>
+            </div>
+        </div>
+    </section>
+
+    <div id="main-app" class="hidden">
+        <header>
+            <div class="logo">FoodDash</div>
+            <div id="user-display" style="font-size: 12px; font-weight: bold; color: var(--text-gray);"></div>
+        </header>
+
+        <section id="home-page">
+            <h3 class="section-title">10 Restaurants Near You</h3>
+            <div id="hotel-list" class="hotel-list"></div>
+        </section>
+
+        <section id="menu-page" class="hidden"></section>
+
+        <section id="cart-page" class="container hidden">
+            <h2 style="margin-bottom: 20px;">Final Order</h2>
+            <div id="cart-items" style="margin-bottom: 20px; border-bottom: 2px solid #eee; padding-bottom: 10px;"></div>
+            
+            <div class="input-group">
+                <h4 style="margin-bottom: 10px;">Delivery Details</h4>
+                <textarea id="address" placeholder="Flat/House No., Colony, Landmark"></textarea>
+                <div id="total-bill" style="font-size: 18px; font-weight: bold; margin: 15px 0;"></div>
+                
+                <p style="font-size: 11px; color: var(--text-gray); margin-bottom: 10px;">
+                    <i class="fas fa-location-crosshairs"></i> Your live location will be sent automatically with the order.
+                </p>
+
+                <button class="btn-order" onclick="app.handleOrder('email')">Confirm Order (Email)</button>
+                <button class="btn-wa" onclick="app.handleOrder('whatsapp')"><i class="fab fa-whatsapp"></i> Order on WhatsApp</button>
+            </div>
+        </section>
+
+        <nav class="bottom-nav">
+            <button class="nav-item active" onclick="app.nav('home-page')"><i class="fas fa-house"></i>Home</button>
+            <button class="nav-item" onclick="app.nav('cart-page')"><i class="fas fa-bag-shopping"></i>Cart</button>
+            <button class="nav-item" onclick="app.logout()"><i class="fas fa-user"></i>Logout</button>
+        </nav>
+
+        <div id="cart-strip" class="cart-strip hidden" onclick="app.nav('cart-page')">
+            <span id="strip-info">0 Items</span>
+            <span>View Cart <i class="fas fa-arrow-right"></i></span>
+        </div>
+    </div>
+
+    <script>
+        // 10 RESTAURANTS & MENU DATA
+        const DATA = [
+            { id: 1, name: "Burger King", img: "https://images.unsplash.com/photo-1571091718767-18b5b1457add?w=400", menu: [{n:"Veg Crispy", p:129}, {n:"Whopper", p:199}] },
+            { id: 2, name: "Pizza Hut", img: "https://images.unsplash.com/photo-1513104890138-7c749659a591?w=400", menu: [{n:"Margherita", p:299}, {n:"Tandoori Paneer", p:450}] },
+            { id: 3, name: "KFC", img: "https://images.unsplash.com/photo-1513639776629-7b61b0ac49cb?w=400", menu: [{n:"Zinger Burger", p:180}, {n:"Chicken Bucket", p:550}] },
+            { id: 4, name: "Domino's", img: "https://images.unsplash.com/photo-1590947132387-155cc02f3212?w=400", menu: [{n:"Peppy Paneer", p:350}, {n:"Garlic Bread", p:99}] },
+            { id: 5, name: "The Punjabi Dhaba", img: "https://images.unsplash.com/photo-1589302168068-964664d93dc0?w=400", menu: [{n:"Dal Makhani", p:220}, {n:"Butter Kulcha", p:40}] },
+            { id: 6, name: "Starbucks", img: "https://images.unsplash.com/photo-1544787210-2211d44b565a?w=400", menu: [{n:"Cold Coffee", p:250}, {n:"Java Chip", p:320}] },
+            { id: 7, name: "Chinese Wok", img: "https://images.unsplash.com/photo-1552611052-33e04de081de?w=400", menu: [{n:"Hakka Noodles", p:150}, {n:"Veg Manchurian", p:180}] },
+            { id: 8, name: "Baskin Robbins", img: "https://images.unsplash.com/photo-1501443762994-82bd5dace89a?w=400", menu: [{n:"Belgian Chocolate", p:120}, {n:"Cotton Candy", p:110}] },
+            { id: 9, name: "Biryani Blues", img: "https://images.unsplash.com/photo-1563379091339-03b21bc4a4f8?w=400", menu: [{n:"Veg Biryani", p:280}, {n:"Paneer Tikka", p:240}] },
+            { id: 10, name: "Subway", img: "https://images.unsplash.com/photo-1534353436294-0dbd4bdac845?w=400", menu: [{n:"Paneer Tikka Sub", p:210}, {n:"Cookie", p:50}] }
+        ];
+
+        const app = {
+            cart: [],
+            currentHotel: null,
+
+            init() {
+                emailjs.init("PWX95xRab_1cjM8Lh");
+                const user = localStorage.getItem('user');
+                if(user) this.showApp(JSON.parse(user));
+                this.renderHotels();
+            },
+
+            login() {
+                const name = document.getElementById('name').value;
+                const phone = document.getElementById('phone').value;
+                if(!name || !phone) return alert("Pehle login details bhariye!");
+                const user = { name, phone };
+                localStorage.setItem('user', JSON.stringify(user));
+                this.showApp(user);
+            },
+
+            showApp(user) {
+                document.getElementById('login-sec').classList.add('hidden');
+                document.getElementById('main-app').classList.remove('hidden');
+                document.getElementById('user-display').innerText = `Hi, ${user.name.split(' ')[0]}`;
+            },
+
+            logout() {
+                localStorage.clear();
+                location.reload();
+            },
+
+            nav(id) {
+                ['home-page', 'menu-page', 'cart-page'].forEach(s => document.getElementById(s).classList.add('hidden'));
+                document.getElementById(id).classList.remove('hidden');
+                if(id === 'cart-page') this.renderCart();
+                window.scrollTo(0,0);
+            },
+
+            renderHotels() {
+                const list = document.getElementById('hotel-list');
+                list.innerHTML = DATA.map(h => `
+                    <div class="hotel-card" onclick="app.openMenu(${h.id})">
+                        <img src="${h.img}">
+                        <div class="h-meta">
+                            <h4>${h.name}</h4>
+                            <p>North Indian, Fast Food</p>
+                            <span class="h-rating">★ 4.2</span>
+                        </div>
+                    </div>
+                `).join('');
+            },
+
+            openMenu(id) {
+                const hotel = DATA.find(h => h.id == id);
+                this.currentHotel = hotel;
+                const menuPage = document.getElementById('menu-page');
+                menuPage.innerHTML = `
+                    <div class="menu-head">
+                        <h2>${hotel.name}</h2>
+                        <p style="color:var(--text-gray)">Bestsellers from our kitchen</p>
+                    </div>
+                    ${hotel.menu.map(m => `
+                        <div class="dish-card">
+                            <div class="dish-info">
+                                <h4>${m.n}</h4>
+                                <p>₹${m.p}</p>
+                            </div>
+                            <div class="dish-img-box">
+                                <img src="https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=150">
+                                <button class="add-btn" onclick="app.add('${m.n}', ${m.p})">ADD</button>
+                            </div>
+                        </div>
+                    `).join('')}
+                `;
+                this.nav('menu-page');
+            },
+
+            add(name, price) {
+                const item = this.cart.find(i => i.name === name);
+                if(item) item.qty++;
+                else this.cart.push({name, price, qty: 1, hotel: this.currentHotel.name});
+                this.updateStrip();
+            },
+
+            updateStrip() {
+                const strip = document.getElementById('cart-strip');
+                const total = this.cart.reduce((s, i) => s + (i.price * i.qty), 0);
+                if(this.cart.length > 0) {
+                    strip.classList.remove('hidden');
+                    document.getElementById('strip-info').innerText = `${this.cart.length} Item(s) | ₹${total}`;
+                }
+            },
+
+            renderCart() {
+                const box = document.getElementById('cart-items');
+                const totalBill = document.getElementById('total-bill');
+                if(this.cart.length === 0) {
+                    box.innerHTML = "<p>Your cart is empty!</p>";
+                    totalBill.innerHTML = "";
+                    return;
+                }
+                box.innerHTML = this.cart.map((item, idx) => `
+                    <div style="display:flex; justify-content:space-between; margin-top:15px;">
+                        <span><b>${item.name}</b> x ${item.qty}</span>
+                        <span>₹${item.price * item.qty} <i class="fas fa-trash" style="color:red; margin-left:10px" onclick="app.remove(${idx})"></i></span>
+                    </div>
+                `).join('');
+                totalBill.innerText = `To Pay: ₹${this.cart.reduce((s, i) => s + (i.price * i.qty), 0)}`;
+            },
+
+            remove(idx) {
+                this.cart.splice(idx, 1);
+                this.renderCart();
+                this.updateStrip();
+                if(this.cart.length === 0) document.getElementById('cart-strip').classList.add('hidden');
+            },
+
+            handleOrder(type) {
+                if(this.cart.length === 0) return alert("Cart khali hai!");
+                const addr = document.getElementById('address').value;
+                if(!addr) return alert("Address toh daalo bhai!");
+
+                // Get Location AUTOMATICALLY during order
+                navigator.geolocation.getCurrentPosition(
+                    (pos) => this.sendFinalOrder(type, pos.coords, addr),
+                    (err) => {
+                        alert("Please enable location for delivery!");
+                        this.sendFinalOrder(type, null, addr);
+                    }
+                );
+            },
+
+            sendFinalOrder(type, coords, addr) {
+                const user = JSON.parse(localStorage.getItem('user'));
+                const items = this.cart.map(i => `${i.name} (${i.qty})`).join(', ');
+                const total = this.cart.reduce((s, i) => s + (i.price * i.qty), 0);
+                const locLink = coords ? `https://www.google.com/maps?q=${coords.latitude},${coords.longitude}` : "Not shared";
+
+                if(type === 'email') {
+                    const params = {
+                        from_name: user.name,
+                        phone: user.phone,
+                        address: addr,
+                        location: locLink,
+                        hotel_name: this.cart[0].hotel,
+                        items: items,
+                        total: `₹${total}`
+                    };
+                    emailjs.send('service_fmye969', 'template_gqozdiy', params)
+                        .then(() => alert("Order Successful! Delivery partner will call you."), () => alert("Email error! Try WhatsApp."));
+                } else {
+                    const msg = `*NEW ORDER ALERT*\n\n*Hotel:* ${this.cart[0].hotel}\n*Customer:* ${user.name}\n*Phone:* ${user.phone}\n*Items:* ${items}\n*Bill:* ₹${total}\n*Address:* ${addr}\n*Location:* ${locLink}`;
+                    window.open(`https://wa.me/917757007795?text=${encodeURIComponent(msg)}`);
+                }
+            }
+        };
+
+        app.init();
+    </script>
+</body>
+</html>
